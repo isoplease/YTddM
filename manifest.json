@@ -1,0 +1,33 @@
+{
+  "manifest_version": 3,
+  "name": "YTddM – YouTube ⇄ YouTube Music",
+  "short_name": "YTddM",
+  "version": "0.1.0",
+  "description": "YouTube oynatıcısının sağ tık menüsüne 'YouTube Music'te aç', YouTube Music'e 'YouTube'da aç' ekler.",
+  "icons": {
+    "16": "icons/icon16.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+  "permissions": ["contextMenus", "scripting"],
+  "host_permissions": ["https://music.youtube.com/*"],
+  "background": {
+    "service_worker": "src/background/service-worker.js"
+  },
+  "content_scripts": [
+    {
+      "matches": ["https://www.youtube.com/*"],
+      "run_at": "document_idle",
+      "world": "MAIN",
+      "js": [
+        "src/shared/config.js",
+        "src/shared/url.js",
+        "src/shared/features.js",
+        "src/content/youtube/player-menu.js",
+        "src/content/youtube/features/open-in-ytm.js",
+        "src/content/youtube/main.js"
+      ],
+      "css": ["src/content/youtube/youtube.css"]
+    }
+  ]
+}
