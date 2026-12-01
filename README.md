@@ -1,51 +1,59 @@
 # YTddM – YouTube ⇄ YouTube Music
 
-YouTube ile YouTube Music arasında tek tıkla geçiş yapan Chrome eklentisi (Manifest V3).
 
-| Nerede | Ne yapar |
+A Chrome extension (Manifest V3) that switches between YouTube and YouTube Music in one click.
+
+
+| Where | What it does |
 |---|---|
-| **youtube.com**: oynatıcıya sağ tık | Menünün en üstünde **"YouTube Music'te aç"** satırı ve altında kısaltılmış link. Tıklayınca aynı sekmede açılır. Ctrl/Shift+tık veya orta tık yeni sekmede açar. Kaldığın saniyeden devam eder. |
-| **music.youtube.com**: sayfaya sağ tık (Chrome menüsü) | **"YouTube'da aç — youtube.com/watch?v=..."** satırı. Çalan şarkıyı, kaldığın saniyeden, aynı sekmede YouTube'da açar. |
-| **music.youtube.com**: bir şarkı bağlantısına sağ tık | **"Bağlantıyı YouTube'da aç"** satırı, yeni sekmede açar. |
+| **youtube.com**: right-click the player | An **"Open in YouTube Music"** item at the top of the menu, with a shortened link below it. Click to open in the same tab; Ctrl/Shift+click or middle-click opens a new tab. Playback resumes from the second you left off. |
+| **music.youtube.com**: right-click the page (Chrome menu) | An **"Open in YouTube — youtube.com/watch?v=..."** item. Opens the currently playing song on YouTube, in the same tab, from the second you left off. |
+| **music.youtube.com**: right-click a song link | An **"Open link in YouTube"** item that opens it in a new tab. |
 
-## Kurulum (geliştirici modu)
-1. `chrome://extensions` sayfasını aç ve sağ üstten **Geliştirici modu**nu aç.
-2. **Paketlenmemiş öğe yükle** butonuna bas ve bu klasörü seç.
-3. Kodda değişiklik yaptıktan sonra eklenti kartındaki ↻ (yenile) butonuna bas ve YouTube sekmesini yenile.
 
-## Proje yapısı
+## Installation (developer mode)
+1. Open `chrome://extensions` and turn on **Developer mode** in the top right.
+2. Click **Load unpacked** and select this folder.
+3. After changing the code, click the ↻ (reload) button on the extension card and refresh the YouTube tab.
+
+
+## Project structure
 ```
-manifest.json                     → izinler, hangi dosyanın nerede yükleneceği
-src/shared/config.js              → AYARLAR: metinler, link uzunluğu, özellik aç/kapa
-src/shared/url.js                 → URL çevirme/kısaltma (saf fonksiyonlar)
-src/shared/features.js            → özellik kayıt sistemi (her özellik izole try/catch)
-src/content/youtube/player-menu.js→ YouTube sağ tık menüsüne satır ekleme altyapısı (YouTube DOM bilgisi SADECE burada)
-src/content/youtube/features/     → YouTube sayfasındaki özellikler (her biri ayrı dosya)
-src/content/youtube/main.js       → YouTube tarafı giriş noktası (en son yüklenir)
-src/content/youtube/youtube.css   → sadece .ytddm-* sınıfları
-src/background/service-worker.js  → Chrome'un kendi menüsü (YTM tarafı) için çekirdek
-src/background/features/          → background özellikleri
+manifest.json                     → permissions, which file loads where
+src/shared/config.js              → SETTINGS: labels, link length, feature on/off
+src/shared/url.js                 → URL conversion/shortening (pure functions)
+src/shared/features.js            → feature registry (each feature isolated in its own try/catch)
+src/content/youtube/player-menu.js→ infrastructure for adding items to YouTube's right-click menu (the ONLY place with YouTube DOM knowledge)
+src/content/youtube/features/     → features on the YouTube page (one file each)
+src/content/youtube/main.js       → YouTube-side entry point (loaded last)
+src/content/youtube/youtube.css   → only .ytddm-* classes
+src/background/service-worker.js  → core for Chrome's own menu (YTM side)
+src/background/features/          → background features
 tests/run-tests.js                → node tests/run-tests.js
 ```
 
-## Sık yapılan değişiklikler
-- **Link uzunluğu / "..."**: `config.js` içinde `urlMaxLength`, `ellipsis`
-- **Satır metinleri**: `config.js` içinde `labels`
-- **Saniyeyi taşımasın**: `config.js` içinde `keepTime: false`
-- **Bir özelliği kapat**: `config.js` içinde `features['isim'] = false` (diğerleri etkilenmez)
 
-## Yeni özellik eklemek
-**YouTube sağ tık menüsüne yeni satır:**
-1. `src/content/youtube/features/yeni-ozellik.js` dosyasını oluştur (`open-in-ytm.js`'yi şablon al), `registerFeature('yeni-ozellik', ...)` içinde `playerMenu.addItem({ id, order, icon, render, onActivate })` çağır. `order` küçük olan yukarıda durur.
-2. `manifest.json` içinde content_scripts `js` listesine, `main.js`'ten **önce** ekle.
-3. `config.js` içinde `features` altına `'yeni-ozellik': true` ekle.
+## Common changes
+- **Link length / "..."**: `urlMaxLength`, `ellipsis` in `config.js`
+- **Item labels**: `labels` in `config.js`
+- **Don't carry over the timestamp**: `keepTime: false` in `config.js`
+- **Disable a feature**: `features['name'] = false` in `config.js` (others are unaffected)
 
-**Chrome menüsüne / background'a yeni özellik:**
-1. `src/background/features/yeni.js` dosyasını oluştur (`ytm-to-youtube.js`'yi şablon al), `context.use(isim, { setupMenus, onMenuClick, onTabChange })`.
-2. `service-worker.js` içindeki `importScripts` listesine ekle.
 
-## Notlar
-- YouTube tarafı oynatıcının kendi API'sini (`getVideoData`, `getCurrentTime`) kullanmak için **MAIN world**'de çalışır. YouTube Trusted Types kullandığından kodda `innerHTML` kullanılmaz.
-- Reklam oynarken saniye taşınmaz (0'dan başlar), video ID'si yine doğru alınır.
-- YouTube arayüzü değişip satır görünmezse ilk bakılacak yer `player-menu.js` içindeki `SELECTORS`.
-- Chrome menü başlıkları aktif sekmeye göre güncellenir. Chrome menüleri sekme başına değil global olduğundan, nadiren bir an eski link görünebilir. Tıklama her zaman o an çalan şarkıyı açar.
+## Adding a new feature
+**New item in YouTube's right-click menu:**
+1. Create `src/content/youtube/features/new-feature.js` (use `open-in-ytm.js` as a template) and call `playerMenu.addItem({ id, order, icon, render, onActivate })` inside `registerFeature('new-feature', ...)`. Items with a lower `order` appear higher.
+2. Add it to the content_scripts `js` list in `manifest.json`, **before** `main.js`.
+3. Add `'new-feature': true` under `features` in `config.js`.
+
+
+**New feature in the Chrome menu / background:**
+1. Create `src/background/features/new.js` (use `ytm-to-youtube.js` as a template) and call `context.use(name, { setupMenus, onMenuClick, onTabChange })`.
+2. Add it to the `importScripts` list in `service-worker.js`.
+
+
+## Notes
+- The YouTube side runs in the **MAIN world** so it can use the player's own API (`getVideoData`, `getCurrentTime`). Because YouTube uses Trusted Types, the code never uses `innerHTML`.
+- While an ad is playing, the timestamp isn't carried over (playback starts from 0), but the video ID is still picked up correctly.
+- If YouTube's UI changes and the item stops appearing, the first place to look is `SELECTORS` in `player-menu.js`.
+- Chrome menu titles update based on the active tab. Since Chrome menus are global rather than per-tab, an old link may occasionally show for a moment. Clicking always opens the song that's playing at that moment.
